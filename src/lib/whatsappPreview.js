@@ -1,4 +1,4 @@
-const MAX_HTML_BYTES = 512 * 1024;
+const MAX_HTML_BYTES = 128 * 1024;
 
 function decodeHtml(value) {
   return value
@@ -27,6 +27,9 @@ export async function fetchWhatsAppPreview(rawUrl) {
   if (invite.protocol !== "https:" || invite.hostname !== "chat.whatsapp.com" || invite.username || invite.password || !/^\/(?:invite\/)?[A-Za-z0-9_-]{8,}\/?$/.test(invite.pathname)) {
     throw new Error("Only public chat.whatsapp.com invite links are supported.");
   }
+  const inviteCode = invite.pathname.match(/^\/(?:invite\/)?([A-Za-z0-9_-]{8,})\/?$/)?.[1];
+  invite.pathname = `/${inviteCode}`;
+  invite.search = "";
   invite.hash = "";
 
   const controller = new AbortController();
@@ -43,16 +46,28 @@ export async function fetchWhatsAppPreview(rawUrl) {
     if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) throw new Error("WhatsApp did not return an invite preview.");
     const reader = response.body?.getReader();
     if (!reader) throw new Error("WhatsApp returned an empty invite preview.");
-    const chunks = [];
+    const decoder = new TextDecoder();
+    let html = "";
     let bytes = 0;
     while (true) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        html += decoder.decode();
+        break;
+      }
       bytes += value.byteLength;
-      if (bytes > MAX_HTML_BYTES) { await reader.cancel(); throw new Error("WhatsApp invite preview is too large."); }
-      chunks.push(value);
+      html += decoder.decode(value, { stream: true });
+      const headEnd = html.toLowerCase().indexOf("</head>");
+      if (headEnd !== -1) {
+        html = html.slice(0, headEnd + 7);
+        await reader.cancel();
+        break;
+      }
+      if (bytes > MAX_HTML_BYTES) {
+        await reader.cancel();
+        throw new Error("WhatsApp invite preview is too large.");
+      }
     }
-    const html = new TextDecoder().decode(Buffer.concat(chunks));
     const groupName = getMeta(html, "og:title");
     const imageUrl = getMeta(html, "og:image");
     let image;

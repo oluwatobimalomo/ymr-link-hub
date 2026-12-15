@@ -5,7 +5,7 @@ A static React site for YMR Global group links, custom forms, and QR codes.
 ## Admin
 
 - Open `/admin` to manage the main, department (`/departments`), and campus (`/campuses`) landing pages. Links are listed alphabetically and can be marked **Open to all** or **Closed Group**; closed groups have no clickable invite link. Campus links use a two-column layout on wider screens.
-- Public WhatsApp invite previews supply the group image when WhatsApp makes one available; the site falls back to the WhatsApp icon if a preview has no image.
+- Public WhatsApp invite previews supply the group image when WhatsApp makes one available; previews load as cards approach the viewport, are reused in browser storage for 30 days, and successful preview responses are cached at Vercel's edge for 7 days. The site falls back to the WhatsApp icon if a preview has no image.
 - Create forms with short answer, email, phone, long answer, and dropdown fields.
 - Each form gets a short shareable `/f/<slug>` URL. Existing `/form/<slug>` URLs continue to work. Use the form's URL slug field to choose a concise name such as `reg-team`.
 - Open a form's response viewer to review submissions, see submission and active-day totals, and export a CSV.

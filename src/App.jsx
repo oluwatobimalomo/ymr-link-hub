@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, Copy, Download, ExternalLink, FilePlus2, Link2, Lo
 import RayBurst from "./components/RayBurst.jsx";
 import GroupCard from "./components/GroupCard.jsx";
 import { groups as starterGroups, page } from "./data/groups.js";
+import { busRoutes } from "./data/busRoutes.js";
 import logo from "./assets/ymr-logo.png";
 import { supabase, supabaseConfigured, toForm, toLink, toQr, toResponse } from "./lib/supabase.js";
 import "./App.css";
@@ -20,14 +21,7 @@ const qrImage = (value, size = 280) => `https://api.qrserver.com/v1/create-qr-co
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const blankData = { links: [], forms: [], submissions: [], qrCodes: [] };
 async function fetchClickTotals() {
-  const rows = [];
-  for (let offset = 0; ; offset += 1000) {
-    const result = await supabase.from("link_clicks").select("link_id").range(offset, offset + 999);
-    if (result.error) return { data: null, error: result.error };
-    rows.push(...result.data);
-    if (result.data.length < 1000) break;
-  }
-  return { data: rows.map((row) => ({ link_id: row.link_id, click_count: 1 })), error: null };
+  return supabase.rpc("link_click_totals");
 }
 
 const departmentsPage = { kicker: "YMR GLOBAL · DEPARTMENTS", title: "VOLUNTEER", subtitle: "Join a department to serve.", footerNote: "One community, many ways to serve.", footerContact: page.footerContact };
@@ -37,6 +31,19 @@ function PublicPage({ links, kind = "main" }) {
   useEffect(() => { document.title = `${content.title} — Join YMR`; }, [content.title]);
   const trackedLinks = links.map((link) => ({ ...link, destination: link.link, link: link.id.startsWith("starter-") ? link.link : `${window.location.origin}/l/${link.id}` })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
   return <div className="page"><RayBurst /><header className="hero"><img src={logo} alt="YMR Global" className="hero__logo" /><p className="hero__kicker">{content.kicker}</p><h1 className="hero__title">{content.title}</h1><p className="hero__subtitle">{content.subtitle}</p></header><main className={`groups${kind === "campuses" ? " groups--campuses" : ""}`}>{trackedLinks.map((group, i) => <GroupCard key={group.id} group={group} index={i} />)}{!links.length && <p className="empty-state">{kind === "departments" ? "Department links will appear here soon." : kind === "campuses" ? "Campus links will appear here soon." : "Group links will appear here."}</p>}</main><footer className="footer"><div className="footer__rule" /><p className="footer__note">{content.footerNote}</p><a href={`mailto:${content.footerContact}`} className="footer__contact">{content.footerContact}</a></footer></div>;
+}
+
+function BusGroupsPage() {
+  const [selected, setSelected] = useState(busRoutes[0]);
+  useEffect(() => { document.title = "YMR Global — Bus Groups"; }, []);
+  return <main className="bus-page">
+    <div className="bus-orbit bus-orbit--one" /><div className="bus-orbit bus-orbit--two" />
+    <header className="bus-hero"><a className="bus-brand" href="/"><img src={logo} alt="YMR Global" /></a><p className="bus-eyebrow">YMR GLOBAL · TRANSPORT</p><h1>Find your <span>route.</span></h1><p>Select your city or route to see your bus coordinator, pickup details, and WhatsApp group.</p><div className="bus-route-count">{String(busRoutes.length).padStart(2, "0")} <span>ROUTES AVAILABLE</span></div></header>
+    <section className="bus-layout" aria-label="Bus routes and details">
+      <nav className="bus-route-list" aria-label="Choose a bus route">{busRoutes.map((route, index) => <button key={route.id} className={`bus-route${selected.id === route.id ? " is-selected" : ""}`} onClick={() => setSelected(route)} aria-pressed={selected.id === route.id}><span className="bus-route-index">{String(index + 1).padStart(2, "0")}</span><span><strong>{route.name}</strong><small>{route.state}</small></span><ArrowUpRight size={16} /></button>)}</nav>
+      <article className="bus-detail" key={selected.id}><div className="bus-detail-top"><span className="bus-detail-label">ROUTE DETAILS</span><span className="bus-live"><i /> ROUTE INFO</span></div><p className="bus-detail-state">{selected.state}</p><h2>{selected.name}</h2><div className="bus-coordinator"><span className="bus-detail-label">BUS COORDINATOR</span>{selected.coordinators.length ? selected.coordinators.map((person) => <div className="bus-person" key={`${person.name}-${person.phone}`}><strong>{person.name}</strong><a href={`tel:${person.phone.replace(/[^+\d]/g, "")}`}>{person.phone}</a></div>) : <p className="bus-no-data">Coordinator details will be shared soon.</p>}</div>{selected.pickups?.length > 0 && <div className="bus-pickups"><span className="bus-detail-label">PICKUP POINT{selected.pickups.length > 1 ? "S" : ""}</span><ul>{selected.pickups.map((point) => <li key={point}>{point}</li>)}</ul></div>}{selected.groups?.length > 0 && <div className="bus-groups"><span className="bus-detail-label">JOIN A {selected.name.toUpperCase()} WHATSAPP GROUP</span><div className="bus-group-links">{selected.groups.map((group) => <a className="bus-join" key={group.label} href={group.url} target="_blank" rel="noopener noreferrer"><span>{group.label}</span><span>Join group <ArrowUpRight size={16} /></span></a>)}</div></div>}</article>
+    </section><footer className="bus-footer">YMR GLOBAL <span>·</span> TRAVEL TOGETHER</footer>
+  </main>;
 }
 
 function SharedForm({ form }) {
@@ -102,19 +109,12 @@ function AdminWorkspace() {
       supabase.from("qr_codes").select("*").order("created_at", { ascending: false }),
       fetchClickTotals(),
     ]);
-    let clickTotals = clickTotalsRes.data;
-    if (clickTotalsRes.error) {
-      clickTotals = [];
-      for (let offset = 0; ; offset += 1000) {
-        const page = await supabase.from("link_clicks").select("link_id").range(offset, offset + 999);
-        if (page.error) { setError(`Unable to load click analytics: ${page.error.message}`); if (!silent) setLoading(false); return false; }
-        clickTotals.push(...page.data.map((row) => ({ link_id: row.link_id, click_count: 1 })));
-        if (page.data.length < 1000) break;
-      }
-    }
+    const clickTotals = clickTotalsRes.data || [];
     const queryError = linksRes.error || formsRes.error || responsesRes.error || qrRes.error;
     if (queryError) { setError(`Unable to load Supabase data: ${queryError.message}`); if (!silent) setLoading(false); return false; }
-    const clickCounts = (clickTotals || []).reduce((counts, row) => ({ ...counts, [row.link_id]: (counts[row.link_id] || 0) + Number(row.click_count || 0) }), {});
+    if (clickTotalsRes.error) setError(`Click totals are unavailable: ${clickTotalsRes.error.message}`);
+    const clickCounts = {};
+    for (const row of clickTotals) clickCounts[row.link_id] = (clickCounts[row.link_id] || 0) + Number(row.click_count || 0);
     setData({ links: (linksRes.data || []).map((row) => ({ ...toLink(row), clicks: clickCounts[row.id] || 0 })), forms: (formsRes.data || []).map(toForm), submissions: (responsesRes.data || []).map(toResponse), qrCodes: (qrRes.data || []).map(toQr) }); if (!silent) setLoading(false); return true;
   };
   useEffect(() => {
@@ -241,11 +241,11 @@ export default function App() {
     };
     void loadForm(true);
     const refreshOnReturn = () => { if (document.visibilityState === "visible") void loadForm(); };
-    window.addEventListener("focus", refreshOnReturn);
     document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => { active = false; window.removeEventListener("focus", refreshOnReturn); document.removeEventListener("visibilitychange", refreshOnReturn); };
+    return () => { active = false; document.removeEventListener("visibilitychange", refreshOnReturn); };
   }, [route.pathname]);
   if (route.pathname === "/admin" || route.pathname === "/admin/") return <AdminWorkspace />;
+  if (route.pathname === "/bus-groups" || route.pathname === "/bus-groups/") return <BusGroupsPage />;
   if (route.pathname.startsWith("/r/")) return <Redirect kind="qr" value={decodeURIComponent(route.pathname.split("/").filter(Boolean)[1] || "")} />;
   if (route.pathname.startsWith("/l/")) return <Redirect kind="link" value={decodeURIComponent(route.pathname.split("/").filter(Boolean)[1] || "")} />;
   if (route.pathname.startsWith("/form/") || route.pathname.startsWith("/f/")) return formLoading || !form ? <main className="share-form"><h1>{formLoading ? "Loading form…" : "Form not found"}</h1><p>{!formLoading && "Check the form link or ask the administrator for a new one."}</p></main> : <SharedForm form={form} />;

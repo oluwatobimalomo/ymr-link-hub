@@ -5,7 +5,7 @@ import GroupCard from "./components/GroupCard.jsx";
 import { groups as starterGroups, page } from "./data/groups.js";
 import { busRoutes } from "./data/busRoutes.js";
 import logo from "./assets/ymr-logo.png";
-import busLogo from "./assets/ymr-logo-dark-text.png";
+import busLogo from "./assets/ymr-bus-logo.png";
 import { supabase, supabaseConfigured, toForm, toLink, toQr, toResponse } from "./lib/supabase.js";
 import "./App.css";
 

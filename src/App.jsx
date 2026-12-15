@@ -5,6 +5,7 @@ import GroupCard from "./components/GroupCard.jsx";
 import { groups as starterGroups, page } from "./data/groups.js";
 import { busRoutes } from "./data/busRoutes.js";
 import logo from "./assets/ymr-logo.png";
+import busLogo from "./assets/ymr-logo-dark-text.png";
 import { supabase, supabaseConfigured, toForm, toLink, toQr, toResponse } from "./lib/supabase.js";
 import "./App.css";
 
@@ -41,7 +42,7 @@ function BusGroupsPage() {
   useEffect(() => { document.title = "YMR Global — Bus Groups"; }, []);
   return <main className="bus-page">
     <div className="bus-orbit bus-orbit--one" /><div className="bus-orbit bus-orbit--two" />
-    <header className="bus-hero"><a className="bus-brand" href="/"><img src={logo} alt="YMR Global" /></a><p className="bus-eyebrow">YMR 2026 <span aria-hidden="true">·</span> BUS ROUTES</p><h1>Find your <span>route.</span></h1><p>Select route to see bus coordinator, pickup details, and WhatsApp group.</p><div className="bus-route-count">{String(busRoutes.length).padStart(2, "0")} <span>ROUTES AVAILABLE</span></div></header>
+    <header className="bus-hero"><a className="bus-brand" href="/"><img src={busLogo} alt="YMR Global" /></a><p className="bus-eyebrow">YMR 2026 <span aria-hidden="true">·</span> BUS ROUTES</p><h1>Find your <span>route.</span></h1><p>Select route to see bus coordinator, pickup details, and WhatsApp group.</p><div className="bus-route-count">{String(busRoutes.length).padStart(2, "0")} <span>ROUTES AVAILABLE</span></div></header>
     <section className="bus-layout" aria-label="Bus routes and details">
       <nav className="bus-route-list" aria-label="Choose a bus route"><label className="bus-search"><span className="bus-search-label">Search</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Type city name" aria-label="Type city name" autoComplete="off" /><kbd aria-hidden="true">⌕</kbd></label>{matches.length ? matches.map((route) => { const index = busRoutes.indexOf(route); return <button key={route.id} className="bus-route" onClick={() => { setSelected(route); setDetailsOpen(true); }} aria-label={`View ${route.name} route details`}><span className="bus-route-index">{String(index + 1).padStart(2, "0")}</span><span><strong>{route.name}</strong><small>{route.state.toLocaleUpperCase()}</small></span></button>; }) : <p className="bus-no-results">No routes match “{query}”. Try a city or state name.</p>}</nav>
     </section><footer className="bus-footer">YMR GLOBAL <span>·</span> TRAVEL TOGETHER</footer>

@@ -2,7 +2,7 @@ const group = (label, url) => ({ label, url });
 const person = (name, phone) => ({ name, phone });
 
 export const busRoutes = [
-  { id: "abeokuta", state: "Ogun State", name: "Abeokuta", coordinators: [person("Ojetola Omolola", "08189101698")], pickups: ["MKO Stadium, Kuto"] },
+  { id: "abeokuta", state: "Ogun State", name: "Abeokuta", coordinators: [person("Ojetola Omolola", "08189101698")], pickups: ["MKO Stadium, Kuto"], groups: [group("Join WhatsApp group", "https://chat.whatsapp.com/JEJnJHd5EkL2o8IUO5IYAy?s=cl&p=a&iam=2")] },
   { id: "ago-iwoye", state: "Ogun State", name: "Ago Iwoye", coordinators: [person("Gbelee Daniel", "+234 810 463 5049")], pickups: ["OOU Mini Campus, Ago Iwoye"], groups: [group("Join WhatsApp group", "https://chat.whatsapp.com/CBnihIh7p1l7gklw2fEWm6?s=cl&p=i&mlu=0&ilr=4")] },
   { id: "akoko-owo", state: "Ondo State", name: "Akoko / Owo", coordinators: [person("Richard Adesina", "07069549198")], pickups: ["Akungba: RCCG Kings Junction along Permanent Site Road", "Owo: Rufus Giwa Polytechnic main gate"], groups: [group("Join WhatsApp group", "https://chat.whatsapp.com/DfVU27kxuyQHL0Nw4YoxaB")] },
   { id: "akure", state: "Ondo State", name: "Akure", coordinators: [person("Akinsanmoye Akinyemi Emmanuel", "07036481367")], pickups: ["RCCG Redemption Court, Akure"], groups: [group("Group 1", "https://chat.whatsapp.com/EKb9EPmWwLnDEeEknMJ7db?mode=gi_t"), group("Group 2", "https://chat.whatsapp.com/IHZ5haD7bFt9MkNz8QPigT?mode=gi_t")] },
